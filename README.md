@@ -39,7 +39,7 @@ Podman publishes HTTPS on this address. Other computers on your LAN can use it d
 
 [Custom certificates](#tls) · [What `--privileged` changes](#privileges) · [Container commands](#manage)
 
-The browser username is **`webtop`**. Change `CUSTOM_USER` to use a different name. Both desktops use the same password within one Podman mode. Podman passes it to Webtop as `PASSWORD` without putting its value in your command history. The examples set `TZ=Europe/Copenhagen`.
+The browser username is **`webtop`**. Change `CUSTOM_USER` to use a different name. By default, the two desktops share a Podman secret within each mode. The secret keeps the password out of your shell history. For rootless Podman, you can also [set the password directly in the run command](#plaintext-password). The examples set `TZ=Europe/Copenhagen`.
 
 > **Use Basic Auth only on a trusted LAN.** Anyone who signs in can use passwordless `sudo` inside Webtop. Binding a host address selects the destination IP. Restrict which clients can connect with your firewall. Avoid forwarding these ports from the internet.
 
@@ -60,7 +60,11 @@ Run the container without `sudo`. The `--userns=keep-id` mapping lets the deskto
 
 ### Create the rootless password
 
-Choose a long, unique password for the browser login. Input stays hidden. Run this once and wait for Podman to print a secret ID.
+Choose **one** of the following options for HTTP Basic Auth.
+
+#### 🔑 Option 1. Use a Podman secret (recommended)
+
+Choose a long, unique password for the browser login. Input stays hidden. Run this once, wait for Podman to print a secret ID, then choose a [KDE](#rootless-kde-with-a-named-volume) or [XFCE](#rootless-xfce-with-a-named-volume) command below.
 
 ```bash
 (
@@ -73,6 +77,33 @@ Choose a long, unique password for the browser login. Input stays hidden. Run th
   printf '%s' "$pw" | podman secret create webtop-password -
 )
 ```
+
+<a name="plaintext-password"></a>
+
+#### 🔓 Option 2. Set a plaintext password in `podman run`
+
+Skip the secret creation step. This example starts **Fedora KDE with a named volume**. Set `WEBTOP_IP` as shown above and replace `REPLACE_WITH_YOUR_OWN_PASSWORD` with a unique password before running it.
+
+> **Keep your password private.** This command can leave the password in your shell history and in [`podman inspect` output](https://docs.podman.io/en/latest/markdown/podman-container-inspect.1.html). Keep real passwords out of Git.
+
+```bash
+podman run -d \
+  --name webtop-kde \
+  --shm-size=1g \
+  --userns=keep-id \
+  --user=0:0 \
+  -e PUID="$(id -u)" -e PGID="$(id -g)" \
+  -e TZ=Europe/Copenhagen \
+  -e CUSTOM_USER=webtop \
+  -e PASSWORD='REPLACE_WITH_YOUR_OWN_PASSWORD' \
+  -p "${WEBTOP_IP:?Set WEBTOP_IP first}:3001:3001" \
+  -v webtop-kde-config:/config \
+  lscr.io/linuxserver/webtop:fedora-kde
+```
+
+[Verify the login](#verify) with username `webtop` and the password you entered.
+
+For XFCE or a bind mount, use the matching rootless command below and replace the entire `--secret webtop-password,type=env,target=PASSWORD` line with `-e PASSWORD='REPLACE_WITH_YOUR_OWN_PASSWORD'`, keeping the trailing backslash.
 
 ### Rootless KDE with a named volume
 
@@ -390,7 +421,10 @@ Use `sudo podman` for rootful containers. Substitute `webtop-xfce` for XFCE.
 | Stop or start | `podman stop webtop-kde` or `podman start webtop-kde` |
 | Restart | `podman restart webtop-kde` |
 
-**To change the browser password**, repeat the password step for your Podman mode with `secret create --replace webtop-password -` in place of `secret create webtop-password -`. Recreate each container using that secret.
+**To change the browser password**, follow the method you used to start Webtop.
+
+- **Podman secret** — Repeat the password step with `secret create --replace webtop-password -` in place of `secret create webtop-password -`. Recreate each container using that secret.
+- **Plaintext password** — Update the `-e PASSWORD` value in your local run command and recreate the container.
 
 **To recreate a container**, save your work and back up anything outside `/config` that you need. The following removes the container and its writable layer. The named volume or host folder stays in place. Rerun the same launch block with your changes and the same storage source.
 
