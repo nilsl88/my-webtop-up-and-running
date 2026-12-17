@@ -4,6 +4,8 @@ Open a Fedora KDE Plasma or XFCE desktop from another computer on your LAN with 
 
 Choose **KDE or XFCE**. Both use HTTPS, Basic Auth and `-p 3001:3001`. To run both at once, change the first port number for one desktop.
 
+📰 [Webtop 5.0 and Selkies 2.0 release announcement](https://www.linuxserver.io/blog/webtop-5-0-and-selkies-2-0-everything-everywhere-all-in-one-release) · LinuxServer.io
+
 ## 📦 Getting started
 
 Use Bash on the Linux host and run the commands from your normal user account. On Fedora, install the tools if needed.
