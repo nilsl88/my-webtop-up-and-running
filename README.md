@@ -266,7 +266,7 @@ podman port webtop-kde
 curl -ksS -D - -o /dev/null https://192.168.1.50:3001/
 ```
 
-Expect **HTTP 401** and a `WWW-Authenticate: Basic` header. Use `-k` only for this check without credentials. If the connection fails, check `podman logs --tail 50 webtop-kde` on the host and the [firewall settings](#firewall).
+Expect **HTTP 401** and a `WWW-Authenticate: Basic` header. Use `-k` only for this check without credentials. If the connection fails, check `podman logs --tail 50 webtop-kde` on the host.
 
 Open the same URL in your browser. Webtop generates a self-signed certificate on first startup. Run this command **on the Podman host** and compare the SHA-256 fingerprint with the certificate shown in your browser before accepting the warning.
 
@@ -278,26 +278,6 @@ podman exec --user abc webtop-kde cat /config/ssl/cert.pem |
 Sign in as **`webtop`** with the password you created.
 
 > **Webtop disables Basic Auth when `PASSWORD` is empty or unset.** If a fresh private window opens the desktop without asking for a login, stop the container and check the password setup.
-
-<a name="firewall"></a>
-
-### 🔥 Check the Fedora firewall
-
-If Webtop works on the host but times out on another computer, check the firewall zone for the host's LAN interface.
-
-```bash
-sudo firewall-cmd --get-active-zones
-```
-
-For **rootless Podman** with firewalld, this example allows Webtop from a trusted subnet. Replace `home` with the active LAN zone and `192.168.1.0/24` with your trusted subnet. Run the first two lines to test, then run the last line to keep the rule after reboot.
-
-```bash
-RULE='rule family="ipv4" source address="192.168.1.0/24" port port="3001" protocol="tcp" accept'
-sudo firewall-cmd --zone=home --add-rich-rule="$RULE"
-sudo firewall-cmd --permanent --zone=home --add-rich-rule="$RULE"
-```
-
-An allow rule leaves any wider access already permitted by the zone in place. **Rootful Podman** can forward traffic directly to the container. Check [firewalld's port forwarding policy](https://firewalld.org/2024/11/strict-forward-ports) before relying on host input rules to limit access.
 
 ### Optional SSH tunnel
 
