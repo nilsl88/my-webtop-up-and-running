@@ -4,8 +4,6 @@ Open a Fedora KDE Plasma or XFCE desktop from another computer on your LAN with 
 
 Choose **KDE or XFCE**. Both use HTTPS, Basic Auth and `-p 3001:3001`. To run both at once, change the first port number for one desktop.
 
-📰 [Webtop 5.0 and Selkies 2.0 release announcement](https://www.linuxserver.io/blog/webtop-5-0-and-selkies-2-0-everything-everywhere-all-in-one-release) · LinuxServer.io
-
 ## 📦 Getting started
 
 Use Bash on the Linux host and run the commands from your normal user account. On Fedora, install the tools if needed.
@@ -393,6 +391,7 @@ podman stop webtop-kde && podman rm webtop-kde
 
 ## 🔗 Container images and documentation
 
+- 📰 [Webtop 5.0 and Selkies 2.0 release announcement](https://www.linuxserver.io/blog/webtop-5-0-and-selkies-2-0-everything-everywhere-all-in-one-release) · LinuxServer.io
 - [LinuxServer Webtop image, Fedora tags and ports](https://docs.linuxserver.io/images/docker-webtop/)
 - [Selkies configuration and TLS files](https://docs.linuxserver.io/selkies/user-guide/configuration/) and [security guidance](https://docs.linuxserver.io/selkies/user-guide/security/)
 - [Podman run options, user namespaces, mounts and privileges](https://docs.podman.io/en/latest/markdown/podman-run.1.html) and [Podman secrets](https://docs.podman.io/en/latest/markdown/podman-secret-create.1.html)
