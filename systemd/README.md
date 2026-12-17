@@ -1,6 +1,6 @@
 # ⚙️ Webtop with systemd and Podman Quadlet
 
-[Quadlet](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html) generates a systemd service for each `.container` file. The examples use Fedora KDE on HTTPS port `3001` and XFCE on `3002`, with Basic Auth and persistent storage.
+[Quadlet](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html) generates a systemd service for each `.container` file. KDE and XFCE both use `PublishPort=3001:3001`, Basic Auth and persistent storage.
 
 ## 📦 Choose a unit
 
@@ -9,7 +9,9 @@
 | Rootless | [KDE](rootless/unprivileged/webtop-kde.container) · [XFCE](rootless/unprivileged/webtop-xfce.container) | [KDE](rootless/privileged/webtop-kde.container) · [XFCE](rootless/privileged/webtop-xfce.container) |
 | Rootful | [KDE](rootful/unprivileged/webtop-kde.container) · [XFCE](rootful/unprivileged/webtop-xfce.container) | [KDE](rootful/privileged/webtop-kde.container) · [XFCE](rootful/privileged/webtop-xfce.container) |
 
-Start with **rootless, unprivileged**. Install one file per desktop. All variants of the same desktop share a service name, container name and port. Copy only the chosen file. Quadlet searches subdirectories too.
+Start with **rootless, unprivileged**. Install only the file you want to run. To run both desktops at once, change the first port number in one file’s `PublishPort=` line.
+
+> **Trusted LAN only.** Podman publishes port `3001` on all host interfaces by default. Restrict access with your firewall.
 
 > **Privileged containers** pass `--privileged` to Podman. With rootful Podman, every new image can run with broad access to the host. Review [the risks](../README.md#privileges) before choosing this mode. All examples set `START_DOCKER=false` to keep Webtop's nested Docker daemon off.
 
@@ -18,13 +20,12 @@ Start with **rootless, unprivileged**. Install one file per desktop. All variant
 Run the commands from the **repository root** on a Linux host with systemd, Podman Quadlet and cgroup v2. Use your normal login shell, including for the rootful examples.
 
 1. Create the `webtop-password` secret once using the [rootless password prompt](../README.md#create-the-rootless-password) (option 1) or the [rootful prompt](../README.md#create-the-rootful-password). Skip this if the secret already exists in that mode.
-2. Choose a desktop and variant below. Replace `192.168.1.50` with the host's LAN IP. Use `xfce` for XFCE or `privileged` for the privileged variant.
+2. Choose a desktop and variant below. Use `xfce` for XFCE or `privileged` for the privileged variant.
 3. If switching from `podman run`, save your work and stop the old container first. Quadlet uses `--replace` and can remove a container with the same name. Back up files outside `/config` and check the storage mapping before starting.
 
 ```bash
 desktop=kde
 variant=unprivileged
-WEBTOP_IP=192.168.1.50
 unit="webtop-$desktop"
 ```
 
@@ -43,18 +44,16 @@ Volume=/home/alex/webtop/kde-tls/privkey.pem:/config/ssl/cert.key:ro,Z
 
 ## ▶️ Install and start
 
-Run **one** of the following blocks in the same shell. Each installs the selected file and replaces the example IP. Reinstalling overwrites edits to that installed file. The `[Install]` section starts Webtop automatically when the corresponding systemd manager starts.
+Run **one** of the following blocks in the same shell. Reinstalling overwrites edits to that installed file. The `[Install]` section starts Webtop automatically when the corresponding systemd manager starts.
 
 ### Rootless
 
 The user service uses your UID and GID through `%U` and `%G`. Container startup runs as UID 0 inside the user namespace.
 
 ```bash
-: "${WEBTOP_IP:?Set WEBTOP_IP first}"
 dest="${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd/$unit.container"
 podman secret inspect webtop-password >/dev/null &&
 install -Dm644 "systemd/rootless/$variant/$unit.container" "$dest" &&
-sed -i "s/^PublishPort=[^:]*:/PublishPort=$WEBTOP_IP:/" "$dest" &&
 systemctl --user daemon-reload &&
 systemctl --user restart "$unit.service"
 ```
@@ -70,19 +69,17 @@ sudo loginctl enable-linger "$(id -un)"
 The system service starts at boot. The commands set the desktop's `PUID` and `PGID` from your normal account.
 
 ```bash
-: "${WEBTOP_IP:?Set WEBTOP_IP first}"
 dest="/etc/containers/systemd/$unit.container"
 sudo podman secret inspect webtop-password >/dev/null &&
 sudo install -Dm644 "systemd/rootful/$variant/$unit.container" "$dest" &&
 sudo sed -i \
-  -e "s/^PublishPort=[^:]*:/PublishPort=$WEBTOP_IP:/" \
   -e "s/^Environment=PUID=.*/Environment=PUID=$(id -u)/" \
   -e "s/^Environment=PGID=.*/Environment=PGID=$(id -g)/" "$dest" &&
 sudo systemctl daemon-reload &&
 sudo systemctl restart "$unit.service"
 ```
 
-[Verify the browser login](../README.md#verify) from another machine on the LAN. To run both desktops, repeat the selection and installation with `desktop=xfce`.
+[Verify the browser login](../README.md#verify) from another machine on the LAN.
 
 <a name="updates"></a>
 

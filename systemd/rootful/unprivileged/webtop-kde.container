@@ -13,8 +13,7 @@ Environment=TZ=Europe/Copenhagen
 Environment=CUSTOM_USER=webtop
 Secret=webtop-password,type=env,target=PASSWORD
 Environment=START_DOCKER=false
-# Replace the example address with the Podman host's LAN IP.
-PublishPort=192.168.1.50:3001:3001
+PublishPort=3001:3001
 Volume=webtop-kde-config:/config
 
 [Service]

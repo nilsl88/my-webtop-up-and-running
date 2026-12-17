@@ -2,7 +2,7 @@
 
 Open a Fedora KDE Plasma or XFCE desktop from another computer on your LAN with [LinuxServer Webtop](https://docs.linuxserver.io/images/docker-webtop/). Both container images support `linux/amd64` and `linux/arm64`.
 
-The examples use HTTPS and HTTP Basic Auth. You can run both desktops at the same time. KDE uses port `3001` on the host and XFCE uses `3002`. Both containers listen on port `3001` for HTTPS.
+Choose **KDE or XFCE**. Both use HTTPS, Basic Auth and `-p 3001:3001`. To run both at once, change the first port number for one desktop.
 
 ## 📦 Getting started
 
@@ -12,36 +12,20 @@ Use Bash on the Linux host and run the commands from your normal user account. O
 sudo dnf install podman curl openssl
 ```
 
-### 🌐 Choose the LAN address
+1. Create a password for [rootless Podman](#rootless) or [rootful Podman](#rootful).
+2. Pick **one** command below. For personal use, start with a rootless named volume.
+3. Open `https://<server-ip>:3001/` in your browser and [sign in](#verify).
 
-Find the IPv4 address of the Podman host's Ethernet or Wi-Fi interface.
-
-```bash
-ip -br -4 addr show up
-```
-
-Replace `192.168.1.50` throughout this guide with **your Podman host's LAN IP**. If the interface shows `192.168.1.50/24`, leave off `/24`. Set this variable in the same Bash session you use to start Webtop.
-
-```bash
-WEBTOP_IP=192.168.1.50
-```
-
-Podman publishes HTTPS on this address. Other computers on your LAN can use it directly. The commands stop if `WEBTOP_IP` is missing or empty. If you already ran the loopback-only version, [recreate the container](#manage) with the new port mapping and the same storage. A restart keeps the old mapping.
-
-1. Set the password for [rootless Podman](#rootless) or [rootful Podman](#rootful). Rootless is recommended for personal use.
-2. Run the public image using **one storage option per desktop**.
-3. [Verify the container](#verify) and open the desktop in your browser.
-
-| Desktop | Example URL on the LAN | Rootless | Rootful |
-| --- | --- | --- | --- |
-| Fedora KDE Plasma | [https://192.168.1.50:3001/](https://192.168.1.50:3001/) | [Volume](#rootless-kde-with-a-named-volume) · [Bind mount](#rootless-kde-with-a-bind-mount) | [Volume](#rootful-kde-with-a-named-volume) · [Bind mount](#rootful-kde-with-a-bind-mount) |
-| Fedora XFCE | [https://192.168.1.50:3002/](https://192.168.1.50:3002/) | [Volume](#rootless-xfce-with-a-named-volume) · [Bind mount](#rootless-xfce-with-a-bind-mount) | [Volume](#rootful-xfce-with-a-named-volume) · [Bind mount](#rootful-xfce-with-a-bind-mount) |
+| Desktop | Rootless | Rootful |
+| --- | --- | --- |
+| Fedora KDE Plasma | [Volume](#rootless-kde-with-a-named-volume) · [Bind mount](#rootless-kde-with-a-bind-mount) | [Volume](#rootful-kde-with-a-named-volume) · [Bind mount](#rootful-kde-with-a-bind-mount) |
+| Fedora XFCE | [Volume](#rootless-xfce-with-a-named-volume) · [Bind mount](#rootless-xfce-with-a-bind-mount) | [Volume](#rootful-xfce-with-a-named-volume) · [Bind mount](#rootful-xfce-with-a-bind-mount) |
 
 [Systemd and automatic updates](#systemd) · [Custom certificates](#tls) · [What `--privileged` changes](#privileges) · [Container commands](#manage)
 
 The browser username is **`webtop`**. Change `CUSTOM_USER` to use a different name. By default, the two desktops share a Podman secret within each mode. The secret keeps the password out of your shell history. For rootless Podman, you can also [set the password directly in the run command](#plaintext-password). The examples set `TZ=Europe/Copenhagen`.
 
-> **Use Basic Auth only on a trusted LAN.** Anyone who signs in can use passwordless `sudo` inside Webtop. Binding a host address selects the destination IP. Restrict which clients can connect with your firewall. Avoid forwarding these ports from the internet.
+> **Trusted LAN only.** By default, Podman publishes port `3001` on all host interfaces. Restrict access with your firewall. Anyone who signs in can use passwordless `sudo` inside Webtop.
 
 ## 💾 Persistent storage
 
@@ -82,7 +66,7 @@ Choose a long, unique password for the browser login. Input stays hidden. Run th
 
 #### 🔓 Option 2. Set a plaintext password in `podman run`
 
-Skip the secret creation step. This example starts **Fedora KDE with a named volume**. Set `WEBTOP_IP` as shown above and replace `REPLACE_WITH_YOUR_OWN_PASSWORD` with a unique password before running it.
+Skip the secret creation step. This example starts **Fedora KDE with a named volume**. Replace `REPLACE_WITH_YOUR_OWN_PASSWORD` with a unique password before running it.
 
 > **Keep your password private.** This command can leave the password in your shell history and in [`podman inspect` output](https://docs.podman.io/en/latest/markdown/podman-container-inspect.1.html). Keep real passwords out of Git.
 
@@ -96,7 +80,7 @@ podman run -d \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
   -e PASSWORD='REPLACE_WITH_YOUR_OWN_PASSWORD' \
-  -p "${WEBTOP_IP:?Set WEBTOP_IP first}:3001:3001" \
+  -p 3001:3001 \
   -v webtop-kde-config:/config \
   lscr.io/linuxserver/webtop:fedora-kde
 ```
@@ -117,7 +101,7 @@ podman run -d \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
   --secret webtop-password,type=env,target=PASSWORD \
-  -p "${WEBTOP_IP:?Set WEBTOP_IP first}:3001:3001" \
+  -p 3001:3001 \
   -v webtop-kde-config:/config \
   lscr.io/linuxserver/webtop:fedora-kde
 ```
@@ -135,7 +119,7 @@ podman run -d \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
   --secret webtop-password,type=env,target=PASSWORD \
-  -p "${WEBTOP_IP:?Set WEBTOP_IP first}:3001:3001" \
+  -p 3001:3001 \
   -v "$HOME/webtop/kde:/config:Z" \
   lscr.io/linuxserver/webtop:fedora-kde
 ```
@@ -152,7 +136,7 @@ podman run -d \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
   --secret webtop-password,type=env,target=PASSWORD \
-  -p "${WEBTOP_IP:?Set WEBTOP_IP first}:3002:3001" \
+  -p 3001:3001 \
   -v webtop-xfce-config:/config \
   lscr.io/linuxserver/webtop:fedora-xfce
 ```
@@ -170,7 +154,7 @@ podman run -d \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
   --secret webtop-password,type=env,target=PASSWORD \
-  -p "${WEBTOP_IP:?Set WEBTOP_IP first}:3002:3001" \
+  -p 3001:3001 \
   -v "$HOME/webtop/xfce:/config:Z" \
   lscr.io/linuxserver/webtop:fedora-xfce
 ```
@@ -209,7 +193,7 @@ sudo podman run -d \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
   --secret webtop-password,type=env,target=PASSWORD \
-  -p "${WEBTOP_IP:?Set WEBTOP_IP first}:3001:3001" \
+  -p 3001:3001 \
   -v webtop-kde-config:/config \
   lscr.io/linuxserver/webtop:fedora-kde
 ```
@@ -225,7 +209,7 @@ sudo podman run -d \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
   --secret webtop-password,type=env,target=PASSWORD \
-  -p "${WEBTOP_IP:?Set WEBTOP_IP first}:3001:3001" \
+  -p 3001:3001 \
   -v "$HOME/webtop/kde:/config:Z" \
   lscr.io/linuxserver/webtop:fedora-kde
 ```
@@ -240,7 +224,7 @@ sudo podman run -d \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
   --secret webtop-password,type=env,target=PASSWORD \
-  -p "${WEBTOP_IP:?Set WEBTOP_IP first}:3002:3001" \
+  -p 3001:3001 \
   -v webtop-xfce-config:/config \
   lscr.io/linuxserver/webtop:fedora-xfce
 ```
@@ -256,7 +240,7 @@ sudo podman run -d \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
   --secret webtop-password,type=env,target=PASSWORD \
-  -p "${WEBTOP_IP:?Set WEBTOP_IP first}:3002:3001" \
+  -p 3001:3001 \
   -v "$HOME/webtop/xfce:/config:Z" \
   lscr.io/linuxserver/webtop:fedora-xfce
 ```
@@ -265,16 +249,16 @@ sudo podman run -d \
 
 ## ✅ Verify the container
 
-The remaining examples use **rootless KDE**. For rootful containers, replace `podman` with `sudo podman`. For XFCE, use `webtop-xfce` and host port `3002`.
+The remaining examples use **rootless KDE**. For rootful containers, replace `podman` with `sudo podman`. For XFCE, use `webtop-xfce`.
 
-**On the Podman host**, check the published address. For KDE, expect a mapping like `3001/tcp -> 192.168.1.50:3001`.
+**On the Podman host**, check that Webtop is running and port `3001` is published.
 
 ```bash
 podman ps --filter name=webtop-kde
 podman port webtop-kde
 ```
 
-**From another computer on the LAN**, use the host IP shown above to test the login prompt.
+**From another computer on the LAN**, test the login prompt. Replace `192.168.1.50` with your server’s IP address.
 
 ```bash
 curl -ksS -D - -o /dev/null https://192.168.1.50:3001/
@@ -282,7 +266,7 @@ curl -ksS -D - -o /dev/null https://192.168.1.50:3001/
 
 Expect **HTTP 401** and a `WWW-Authenticate: Basic` header. Use `-k` only for this check without credentials. If the connection fails, check `podman logs --tail 50 webtop-kde` on the host and the [firewall settings](#firewall).
 
-Open `https://192.168.1.50:3001/` for KDE or `https://192.168.1.50:3002/` for XFCE, using your host's LAN IP. Webtop generates a self-signed certificate on first startup. Run this command **on the Podman host** and compare the SHA-256 fingerprint with the certificate shown in your browser before accepting the warning.
+Open the same URL in your browser. Webtop generates a self-signed certificate on first startup. Run this command **on the Podman host** and compare the SHA-256 fingerprint with the certificate shown in your browser before accepting the warning.
 
 ```bash
 podman exec --user abc webtop-kde cat /config/ssl/cert.pem |
@@ -303,7 +287,7 @@ If Webtop works on the host but times out on another computer, check the firewal
 sudo firewall-cmd --get-active-zones
 ```
 
-For **rootless Podman** with firewalld, this example allows KDE from a trusted subnet. Replace `home` with the active LAN zone and `192.168.1.0/24` with your trusted subnet. For XFCE, use `3002`. Run the first two lines to test, then run the last line to keep the rule after reboot.
+For **rootless Podman** with firewalld, this example allows Webtop from a trusted subnet. Replace `home` with the active LAN zone and `192.168.1.0/24` with your trusted subnet. Run the first two lines to test, then run the last line to keep the rule after reboot.
 
 ```bash
 RULE='rule family="ipv4" source address="192.168.1.0/24" port port="3001" protocol="tcp" accept'
@@ -315,20 +299,19 @@ An allow rule leaves any wider access already permitted by the zone in place. **
 
 ### Optional SSH tunnel
 
-Direct LAN access works without SSH. If you prefer a tunnel, run this on the browser computer. Replace the example IP with the host's LAN address and `user@server` with your SSH login.
+To connect over SSH, replace `user@server` with your SSH login and run this on the computer with your browser.
 
 ```bash
-ssh -N -L localhost:3001:192.168.1.50:3001 \
-       -L localhost:3002:192.168.1.50:3002 user@server
+ssh -N -L 3001:localhost:3001 user@server
 ```
 
-While the tunnel is open, use `https://localhost:3001/` for KDE or `https://localhost:3002/` for XFCE.
+Open `https://localhost:3001/` while the tunnel is running.
 
 <a name="tls"></a>
 
 ## 🔐 Use your own certificate
 
-Point your hostname to the host's LAN IP in local DNS. Use `https://desktop.example.org:3001/` for KDE or port `3002` for XFCE. Replace `desktop.example.org` with a name you control.
+Point your hostname to the host's LAN IP in local DNS. Open `https://desktop.example.org:3001/`. Replace `desktop.example.org` with a name you control.
 
 Set the paths to your PEM certificate chain and matching private key on the host. Use a dedicated key with mode `600`.
 
@@ -390,7 +373,7 @@ For a storage permission error, check the directory owner, the UID/GID settings 
 
 ## ⚙️ Run with systemd and automatic updates
 
-Use the [Podman Quadlet setup guide](systemd/README.md) to start Webtop at boot and enable daily image updates. Choose **one file per desktop**. Rootless and unprivileged is the recommended combination.
+Use the [Podman Quadlet setup guide](systemd/README.md) to start Webtop at boot and enable daily image updates. Choose **one file**. We recommend rootless, unprivileged Podman.
 
 | Podman mode | Container privileges | Fedora KDE | Fedora XFCE |
 | --- | --- | --- | --- |
