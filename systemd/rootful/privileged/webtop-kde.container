@@ -1,0 +1,28 @@
+[Unit]
+Description=Fedora KDE Plasma Webtop (rootful, privileged)
+
+[Container]
+Image=lscr.io/linuxserver/webtop:fedora-kde
+ContainerName=webtop-kde
+AutoUpdate=registry
+ShmSize=1g
+# Set these to the desktop owner's numeric UID and GID.
+Environment=PUID=1000
+Environment=PGID=1000
+Environment=TZ=Europe/Copenhagen
+Environment=CUSTOM_USER=webtop
+Secret=webtop-password,type=env,target=PASSWORD
+Environment=START_DOCKER=false
+# Grants broad access to the host. Only use this variant if required.
+PodmanArgs=--privileged
+# Replace the example address with the Podman host's LAN IP.
+PublishPort=192.168.1.50:3001:3001
+Volume=webtop-kde-config:/config
+
+[Service]
+Restart=on-failure
+RestartSec=10s
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

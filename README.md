@@ -37,7 +37,7 @@ Podman publishes HTTPS on this address. Other computers on your LAN can use it d
 | Fedora KDE Plasma | [https://192.168.1.50:3001/](https://192.168.1.50:3001/) | [Volume](#rootless-kde-with-a-named-volume) · [Bind mount](#rootless-kde-with-a-bind-mount) | [Volume](#rootful-kde-with-a-named-volume) · [Bind mount](#rootful-kde-with-a-bind-mount) |
 | Fedora XFCE | [https://192.168.1.50:3002/](https://192.168.1.50:3002/) | [Volume](#rootless-xfce-with-a-named-volume) · [Bind mount](#rootless-xfce-with-a-bind-mount) | [Volume](#rootful-xfce-with-a-named-volume) · [Bind mount](#rootful-xfce-with-a-bind-mount) |
 
-[Custom certificates](#tls) · [What `--privileged` changes](#privileges) · [Container commands](#manage)
+[Systemd and automatic updates](#systemd) · [Custom certificates](#tls) · [What `--privileged` changes](#privileges) · [Container commands](#manage)
 
 The browser username is **`webtop`**. Change `CUSTOM_USER` to use a different name. By default, the two desktops share a Podman secret within each mode. The secret keeps the password out of your shell history. For rootless Podman, you can also [set the password directly in the run command](#plaintext-password). The examples set `TZ=Europe/Copenhagen`.
 
@@ -386,11 +386,26 @@ In privileged mode, Podman disables protections including seccomp filtering and 
 
 For a storage permission error, check the directory owner, the UID/GID settings and `:Z` first. For GPU access, consider granting just `--device /dev/dri` if your host supports it. Keep the host's Docker and Podman sockets out of Webtop.
 
+<a name="systemd"></a>
+
+## ⚙️ Run with systemd and automatic updates
+
+Use the [Podman Quadlet setup guide](systemd/README.md) to start Webtop at boot and enable daily image updates. Choose **one file per desktop**. Rootless and unprivileged is the recommended combination.
+
+| Podman mode | Container privileges | Fedora KDE | Fedora XFCE |
+| --- | --- | --- | --- |
+| Rootless | Unprivileged | [KDE](systemd/rootless/unprivileged/webtop-kde.container) | [XFCE](systemd/rootless/unprivileged/webtop-xfce.container) |
+| Rootless | Privileged | [KDE](systemd/rootless/privileged/webtop-kde.container) | [XFCE](systemd/rootless/privileged/webtop-xfce.container) |
+| Rootful | Unprivileged | [KDE](systemd/rootful/unprivileged/webtop-kde.container) | [XFCE](systemd/rootful/unprivileged/webtop-xfce.container) |
+| Rootful | Privileged | [KDE](systemd/rootful/privileged/webtop-kde.container) | [XFCE](systemd/rootful/privileged/webtop-xfce.container) |
+
+Every example uses `AutoUpdate=registry`. [Enable the Podman timer](systemd/README.md#updates) to check for new images. An update restarts the desktop and keeps your files in `/config`. Save open work before updating.
+
 <a name="manage"></a>
 
 ## 🛠️ Manage the containers
 
-Use `sudo podman` for rootful containers. Substitute `webtop-xfce` for XFCE.
+For a desktop launched with `podman run`, use the commands below. Use `sudo podman` for rootful containers and substitute `webtop-xfce` for XFCE. For Quadlets, [manage the systemd service](systemd/README.md#manage).
 
 | Task | Command |
 | --- | --- |

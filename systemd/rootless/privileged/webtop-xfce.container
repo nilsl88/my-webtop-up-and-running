@@ -1,0 +1,30 @@
+[Unit]
+Description=Fedora XFCE Webtop (rootless, privileged)
+
+[Container]
+Image=lscr.io/linuxserver/webtop:fedora-xfce
+ContainerName=webtop-xfce
+AutoUpdate=registry
+ShmSize=1g
+UserNS=keep-id
+User=0
+Group=0
+Environment=PUID=%U
+Environment=PGID=%G
+Environment=TZ=Europe/Copenhagen
+Environment=CUSTOM_USER=webtop
+Secret=webtop-password,type=env,target=PASSWORD
+Environment=START_DOCKER=false
+# Grants broad access to the host. Only use this variant if required.
+PodmanArgs=--privileged
+# Replace the example address with the Podman host's LAN IP.
+PublishPort=192.168.1.50:3002:3001
+Volume=webtop-xfce-config:/config
+
+[Service]
+Restart=on-failure
+RestartSec=10s
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target
