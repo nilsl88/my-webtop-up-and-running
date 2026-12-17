@@ -328,67 +328,46 @@ While the tunnel is open, use `https://localhost:3001/` for KDE or `https://loca
 
 ## 🔐 Use your own certificate
 
-Webtop's [startup script](https://github.com/linuxserver/docker-baseimage-selkies/blob/master/root/etc/s6-overlay/s6-rc.d/svc-selkies/run) passes these paths directly to Selkies. Choose **A** to store the files in the desktop home or **B** to point Webtop at existing host files.
+Point your hostname to the host's LAN IP in local DNS. Use `https://desktop.example.org:3001/` for KDE or port `3002` for XFCE. Replace `desktop.example.org` with a name you control.
 
-| File | Example source on the host | Required path in Webtop |
-| --- | --- | --- |
-| PEM server certificate followed by intermediate certificates | `fullchain.pem` | `/config/ssl/cert.pem` |
-| Matching unencrypted PEM private key | `privkey.pem` | `/config/ssl/cert.key` |
-
-Set these two paths in the shell on the **Podman host**. Replace the examples with your files. Use a dedicated key that your user can read. Anyone with full desktop access can read the key even when mounted read-only.
+Set the paths to your PEM certificate chain and matching private key on the host. Use a dedicated key with mode `600`.
 
 ```bash
 CERT="$HOME/webtop/kde-tls/fullchain.pem"
 KEY="$HOME/webtop/kde-tls/privkey.pem"
-openssl x509 -in "$CERT" -noout -subject -dates -ext subjectAltName
 ```
 
-### A. Copy the files into `/config/ssl`
+### Issue a certificate with acme.sh
 
-Start Webtop once so it creates `/config/ssl`. These commands replace its generated pair. Save a backup first if you already installed a custom pair.
+Already have a certificate? Skip to [mount or copy](#mount-or-copy-the-files). Otherwise, install [acme.sh](https://github.com/acmesh-official/acme.sh) on the host. [DNS validation](https://letsencrypt.org/docs/challenge-types/#dns-01-challenge) allows Let's Encrypt to verify your domain without exposing Webtop to the internet.
 
-**Bind mount** — For KDE, `/config/ssl` is `$HOME/webtop/kde/ssl` on the host. For XFCE, use `$HOME/webtop/xfce/ssl`.
+For Cloudflare, export `CF_Zone_ID` and `CF_Token` with DNS edit access limited to your zone. For other providers, replace `dns_cf` and use the matching [DNS API credentials](https://github.com/acmesh-official/acme.sh/wiki/dnsapi).
 
 ```bash
-dest="$HOME/webtop/kde/ssl"
-install -d -m 700 "$dest" &&
-install -m 600 "$KEY" "$dest/cert.key" &&
-install -m 644 "$CERT" "$dest/cert.pem"
+DOMAIN=desktop.example.org
+install -d -m 700 "$(dirname "$CERT")" &&
+acme.sh --issue --server letsencrypt --dns dns_cf -d "$DOMAIN" --keylength ec-256 &&
+acme.sh --install-cert -d "$DOMAIN" --ecc \
+  --fullchain-file "$CERT" --key-file "$KEY"
 ```
 
-**Named volume** — Run the following against the running container. The shell reads the host files and writes them as `abc` inside Webtop. This also works for a bind mount.
+### Mount or copy the files
 
-```bash
-podman exec -i --user abc webtop-kde sh -c 'umask 077; cat > /config/ssl/cert.key' < "$KEY" &&
-podman exec -i --user abc webtop-kde sh -c 'cat > /config/ssl/cert.pem' < "$CERT"
-```
-
-Selkies watches the files and reloads a valid pair. Repeat the copy after renewal. To load it immediately, save your work and run `podman restart webtop-kde`.
-
-### B. Mount existing certificate files read-only
-
-Keep the original `/config` volume or bind mount. Insert these **two extra lines immediately before the image name** in your chosen run command. Both source files must already exist and be readable by the UID set in `PUID`.
+**Mount read-only** — Add these lines before the image name in `podman run`. Keep your existing `/config` mount. Use separate files per desktop because `:Z` applies a private SELinux label.
 
 ```bash
   -v "$CERT:/config/ssl/cert.pem:ro,Z" \
   -v "$KEY:/config/ssl/cert.key:ro,Z" \
 ```
 
-`ro` prevents Webtop from changing the host files. `Z` relabels the sources for one container. Keep the key at mode `600` and owned by your user. Use separate files for KDE and XFCE. Avoid relabeling shared system keys or an entire `/etc/letsencrypt` tree. Use method A for certificates managed there.
-
-If the container already exists, [recreate it](#manage) with those lines. Single-file mounts can keep pointing to the old files when renewal replaces them. Recreate the container again after such a renewal.
-
-### Verify the certificate
-
-Use a hostname listed in the certificate's subject alternative names. For example, if it covers `desktop.example.org`, point that name at the Podman host’s LAN IP (e.g. `192.168.1.50`) in your local DNS or the client’s hosts file and open `https://desktop.example.org:3001/`. The browser must trust the issuing CA. A DNS certificate only works at an IP address if it also covers that IP.
-
-Test the hostname and trust chain without editing DNS. Replace the example hostname in both places and use your host’s LAN IP. For a private CA, add `--cacert /path/to/ca.pem` to `curl`. A successful login returns HTTP 200.
+**Copy into `/config/ssl`** — Start Webtop first. This works with named volumes and bind mounts. Use `webtop-xfce` for XFCE and `sudo podman` for rootful mode.
 
 ```bash
-curl --resolve desktop.example.org:3001:192.168.1.50 \
-  --user webtop --silent --show-error --output /dev/null --write-out '%{http_code}\n' \
-  https://desktop.example.org:3001/
+podman exec -i --user abc webtop-kde sh -c 'umask 077; cat > /config/ssl/cert.key' < "$KEY" &&
+podman exec -i --user abc webtop-kde sh -c 'cat > /config/ssl/cert.pem' < "$CERT"
 ```
+
+The acme.sh cron job renews and installs the files. [Webtop reloads them](https://docs.linuxserver.io/selkies/user-guide/configuration/) when they change. Repeat manual copies after renewal. If a file mount still serves the old certificate, [recreate the container](#manage).
 
 <a name="privileges"></a>
 
