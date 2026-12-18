@@ -2,7 +2,9 @@
 
 Open a Fedora KDE Plasma or XFCE desktop from another computer on your LAN with [LinuxServer Webtop](https://docs.linuxserver.io/images/docker-webtop/). Both container images support `linux/amd64` and `linux/arm64`.
 
-Choose **KDE or XFCE**. Both use HTTPS, Basic Auth and `-p 3001:3001`. To run both at once, change the first port number for one desktop.
+Choose **KDE or XFCE**. Both use HTTPS and Basic Auth on TCP port `3001`. Selkies starts new clients on **WebSockets**. You can switch to [WebRTC](https://docs.linuxserver.io/selkies/user-guide/webrtc/) in the sidebar. WebRTC uses UDP port `59000` for direct media traffic.
+
+**Running both desktops at once?** For the second desktop, use `-p 3002:3001`, set `SELKIES_WEBRTC_UDP_MUX_PORT=59001` and publish `-p 59001:59001/udp`. Keep the UDP port number the same on the host and in the container.
 
 ## 📦 Getting started
 
@@ -25,7 +27,7 @@ sudo dnf install podman curl openssl
 
 The browser username is **`webtop`**. Change `CUSTOM_USER` to use a different name. By default, the two desktops share a Podman secret within each mode. The secret keeps the password out of your shell history. For rootless Podman, you can also [set the password directly in the run command](#plaintext-password). The examples set `TZ=Europe/Copenhagen`.
 
-> **Trusted LAN only.** By default, Podman publishes port `3001` on all host interfaces. Restrict access with your firewall. Anyone who signs in can use passwordless `sudo` inside Webtop.
+> **Trusted LAN only.** Podman publishes `3001/tcp` and `59000/udp` on all host interfaces by default. Restrict both ports to your LAN with your firewall. Anyone who signs in can use passwordless `sudo` inside Webtop.
 
 ## 💾 Persistent storage
 
@@ -80,8 +82,12 @@ podman run -d \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
+  -e SELKIES_ENABLE_DUAL_MODE=true \
+  -e SELKIES_MODE=websockets \
+  -e SELKIES_WEBRTC_UDP_MUX_PORT=59000 \
   -e PASSWORD='REPLACE_WITH_YOUR_OWN_PASSWORD' \
   -p 3001:3001 \
+  -p 59000:59000/udp \
   -v webtop-kde-config:/config \
   lscr.io/linuxserver/webtop:fedora-kde
 ```
@@ -102,8 +108,12 @@ podman run -d \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
+  -e SELKIES_ENABLE_DUAL_MODE=true \
+  -e SELKIES_MODE=websockets \
+  -e SELKIES_WEBRTC_UDP_MUX_PORT=59000 \
   --secret webtop-password,type=env,target=PASSWORD \
   -p 3001:3001 \
+  -p 59000:59000/udp \
   -v webtop-kde-config:/config \
   lscr.io/linuxserver/webtop:fedora-kde
 ```
@@ -121,8 +131,12 @@ podman run -d \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
+  -e SELKIES_ENABLE_DUAL_MODE=true \
+  -e SELKIES_MODE=websockets \
+  -e SELKIES_WEBRTC_UDP_MUX_PORT=59000 \
   --secret webtop-password,type=env,target=PASSWORD \
   -p 3001:3001 \
+  -p 59000:59000/udp \
   -v "$HOME/webtop/kde:/config:Z" \
   lscr.io/linuxserver/webtop:fedora-kde
 ```
@@ -139,8 +153,12 @@ podman run -d \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
+  -e SELKIES_ENABLE_DUAL_MODE=true \
+  -e SELKIES_MODE=websockets \
+  -e SELKIES_WEBRTC_UDP_MUX_PORT=59000 \
   --secret webtop-password,type=env,target=PASSWORD \
   -p 3001:3001 \
+  -p 59000:59000/udp \
   -v webtop-xfce-config:/config \
   lscr.io/linuxserver/webtop:fedora-xfce
 ```
@@ -158,8 +176,12 @@ podman run -d \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
+  -e SELKIES_ENABLE_DUAL_MODE=true \
+  -e SELKIES_MODE=websockets \
+  -e SELKIES_WEBRTC_UDP_MUX_PORT=59000 \
   --secret webtop-password,type=env,target=PASSWORD \
   -p 3001:3001 \
+  -p 59000:59000/udp \
   -v "$HOME/webtop/xfce:/config:Z" \
   lscr.io/linuxserver/webtop:fedora-xfce
 ```
@@ -198,8 +220,12 @@ sudo podman run -d \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
+  -e SELKIES_ENABLE_DUAL_MODE=true \
+  -e SELKIES_MODE=websockets \
+  -e SELKIES_WEBRTC_UDP_MUX_PORT=59000 \
   --secret webtop-password,type=env,target=PASSWORD \
   -p 3001:3001 \
+  -p 59000:59000/udp \
   -v webtop-kde-config:/config \
   lscr.io/linuxserver/webtop:fedora-kde
 ```
@@ -215,8 +241,12 @@ sudo podman run -d \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
+  -e SELKIES_ENABLE_DUAL_MODE=true \
+  -e SELKIES_MODE=websockets \
+  -e SELKIES_WEBRTC_UDP_MUX_PORT=59000 \
   --secret webtop-password,type=env,target=PASSWORD \
   -p 3001:3001 \
+  -p 59000:59000/udp \
   -v "$HOME/webtop/kde:/config:Z" \
   lscr.io/linuxserver/webtop:fedora-kde
 ```
@@ -231,8 +261,12 @@ sudo podman run -d \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
+  -e SELKIES_ENABLE_DUAL_MODE=true \
+  -e SELKIES_MODE=websockets \
+  -e SELKIES_WEBRTC_UDP_MUX_PORT=59000 \
   --secret webtop-password,type=env,target=PASSWORD \
   -p 3001:3001 \
+  -p 59000:59000/udp \
   -v webtop-xfce-config:/config \
   lscr.io/linuxserver/webtop:fedora-xfce
 ```
@@ -248,8 +282,12 @@ sudo podman run -d \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
   -e CUSTOM_USER=webtop \
+  -e SELKIES_ENABLE_DUAL_MODE=true \
+  -e SELKIES_MODE=websockets \
+  -e SELKIES_WEBRTC_UDP_MUX_PORT=59000 \
   --secret webtop-password,type=env,target=PASSWORD \
   -p 3001:3001 \
+  -p 59000:59000/udp \
   -v "$HOME/webtop/xfce:/config:Z" \
   lscr.io/linuxserver/webtop:fedora-xfce
 ```
@@ -260,7 +298,7 @@ sudo podman run -d \
 
 The remaining examples use **rootless KDE**. For rootful containers, replace `podman` with `sudo podman`. For XFCE, use `webtop-xfce`.
 
-**On the Podman host**, check that Webtop is running and port `3001` is published.
+**On the Podman host**, check that Webtop is running and that `podman port` lists both `3001/tcp` and `59000/udp`.
 
 ```bash
 podman ps --filter name=webtop-kde
@@ -284,6 +322,8 @@ podman exec --user abc webtop-kde cat /config/ssl/cert.pem |
 
 Sign in as **`webtop`** with the password you created.
 
+To test WebRTC, select it in the sidebar and check that the desktop still responds. If the picture disappears, switch back to WebSockets and check that the host firewall allows UDP port `59000` from your LAN.
+
 > **Webtop disables Basic Auth when `PASSWORD` is empty or unset.** If a fresh private window opens the desktop without asking for a login, stop the container and check the password setup.
 
 ### Optional SSH tunnel
@@ -294,7 +334,7 @@ To connect over SSH, replace `user@server` with your SSH login and run this on t
 ssh -N -L 3001:localhost:3001 user@server
 ```
 
-Open `https://localhost:3001/` while the tunnel is running.
+Open `https://localhost:3001/` and use WebSockets. This tunnel forwards TCP only. WebRTC media travels outside the tunnel.
 
 <a name="tls"></a>
 
@@ -345,7 +385,7 @@ The acme.sh cron job renews and installs the files. [Webtop reloads them](https:
 
 ## 🛡️ What `--privileged` changes
 
-**Leave it out for KDE and XFCE.** Podman's rootless or rootful mode determines who starts the container. The separate `--privileged` flag controls which isolation measures Podman applies.
+**Leave it out for KDE and XFCE.** The Selkies settings and UDP port mapping work the same way in all four cases below. Podman's rootless or rootful mode determines who starts the container. The separate `--privileged` flag controls which isolation measures Podman applies.
 
 | Command | Effect on the host |
 | --- | --- |
@@ -371,7 +411,9 @@ Use the [Podman Quadlet setup guide](systemd/README.md) to start Webtop at boot 
 | Rootful | Unprivileged | [KDE](systemd/rootful/unprivileged/webtop-kde.container) | [XFCE](systemd/rootful/unprivileged/webtop-xfce.container) |
 | Rootful | Privileged | [KDE](systemd/rootful/privileged/webtop-kde.container) | [XFCE](systemd/rootful/privileged/webtop-xfce.container) |
 
-Every example uses `AutoUpdate=registry`. [Enable the Podman timer](systemd/README.md#updates) to check for new images. An update restarts the desktop and keeps your files in `/config`. Save open work before updating.
+Every `podman run` example includes `--label io.containers.autoupdate=registry`. Each Quadlet sets the same label through `AutoUpdate=registry`. [Podman auto-update](https://docs.podman.io/en/latest/markdown/podman-auto-update.1.html) requires systemd to manage the container. A container started directly from your shell will not update automatically.
+
+For daily updates, start the desktop with Quadlet and [enable the Podman timer](systemd/README.md#updates). An update restarts the desktop and keeps your files in `/config`. Save open work before updating.
 
 <a name="manage"></a>
 

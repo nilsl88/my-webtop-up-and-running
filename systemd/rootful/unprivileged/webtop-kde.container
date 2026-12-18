@@ -11,9 +11,13 @@ Environment=PUID=1000
 Environment=PGID=1000
 Environment=TZ=Europe/Copenhagen
 Environment=CUSTOM_USER=webtop
+Environment=SELKIES_ENABLE_DUAL_MODE=true
+Environment=SELKIES_MODE=websockets
+Environment=SELKIES_WEBRTC_UDP_MUX_PORT=59000
 Secret=webtop-password,type=env,target=PASSWORD
 Environment=START_DOCKER=false
 PublishPort=3001:3001
+PublishPort=59000:59000/udp
 Volume=webtop-kde-config:/config
 
 [Service]

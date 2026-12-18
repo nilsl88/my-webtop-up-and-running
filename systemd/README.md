@@ -1,6 +1,6 @@
 # ⚙️ Webtop with systemd and Podman Quadlet
 
-[Quadlet](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html) generates a systemd service for each `.container` file. KDE and XFCE both use `PublishPort=3001:3001`, Basic Auth and persistent storage.
+[Quadlet](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html) generates a systemd service for each `.container` file. KDE and XFCE both use HTTPS, Basic Auth and persistent storage. All variants default to WebSockets on `3001/tcp` and let you switch to [WebRTC](https://docs.linuxserver.io/selkies/user-guide/webrtc/) on `59000/udp` in the sidebar.
 
 ## 📦 Choose a unit
 
@@ -9,9 +9,15 @@
 | Rootless | [KDE](rootless/unprivileged/webtop-kde.container) · [XFCE](rootless/unprivileged/webtop-xfce.container) | [KDE](rootless/privileged/webtop-kde.container) · [XFCE](rootless/privileged/webtop-xfce.container) |
 | Rootful | [KDE](rootful/unprivileged/webtop-kde.container) · [XFCE](rootful/unprivileged/webtop-xfce.container) | [KDE](rootful/privileged/webtop-kde.container) · [XFCE](rootful/privileged/webtop-xfce.container) |
 
-Start with **rootless, unprivileged**. Install only the file you want to run. To run both desktops at once, change the first port number in one file’s `PublishPort=` line.
+Start with **rootless, unprivileged**. Install only the file you want to run. To run both desktops at once, replace the matching lines in the second desktop's `[Container]` section before installing it.
 
-> **Trusted LAN only.** Podman publishes port `3001` on all host interfaces by default. Restrict access with your firewall.
+```ini
+Environment=SELKIES_WEBRTC_UDP_MUX_PORT=59001
+PublishPort=3002:3001
+PublishPort=59001:59001/udp
+```
+
+> **Trusted LAN only.** Podman publishes both TCP and UDP ports on all host interfaces by default. Restrict access to your LAN with your firewall.
 
 > **Privileged containers** pass `--privileged` to Podman. With rootful Podman, every new image can run with broad access to the host. Review [the risks](../README.md#privileges) before choosing this mode. All examples set `START_DOCKER=false` to keep Webtop's nested Docker daemon off.
 
@@ -85,7 +91,9 @@ sudo systemctl restart "$unit.service"
 
 ## 🔄 Automatic image updates
 
-Each file sets `AutoUpdate=registry`. Enable [Podman's timer](https://docs.podman.io/en/latest/markdown/podman-auto-update.1.html) once per mode. It checks all running containers enrolled for updates in that mode daily. The dry run previews updates without applying them. Check the schedule with `list-timers`.
+[Quadlet](https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html) translates `AutoUpdate=registry` in each file into `--label io.containers.autoupdate=registry` in the generated `podman run` command. No extra `Label=` entry is needed.
+
+Enable [Podman's timer](https://docs.podman.io/en/latest/markdown/podman-auto-update.1.html) once per mode. It checks all running containers enrolled for updates in that mode daily. The dry run previews updates without applying them. Check the schedule with `list-timers`.
 
 **Rootless**
 
