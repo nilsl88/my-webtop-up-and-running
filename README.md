@@ -73,6 +73,7 @@ Skip the secret creation step. This example starts **Fedora KDE with a named vol
 ```bash
 podman run -d \
   --name webtop-kde \
+  --label io.containers.autoupdate=registry  \
   --shm-size=1g \
   --userns=keep-id \
   --user=0:0 \
@@ -94,6 +95,7 @@ For XFCE or a bind mount, use the matching rootless command below and replace th
 ```bash
 podman run -d \
   --name webtop-kde \
+  --label io.containers.autoupdate=registry  \
   --shm-size=1g \
   --userns=keep-id \
   --user=0:0 \
@@ -112,6 +114,7 @@ podman run -d \
 install -d -m 700 "$HOME/webtop/kde" &&
 podman run -d \
   --name webtop-kde \
+  --label io.containers.autoupdate=registry  \
   --shm-size=1g \
   --userns=keep-id \
   --user=0:0 \
@@ -129,6 +132,7 @@ podman run -d \
 ```bash
 podman run -d \
   --name webtop-xfce \
+  --label io.containers.autoupdate=registry  \
   --shm-size=1g \
   --userns=keep-id \
   --user=0:0 \
@@ -147,6 +151,7 @@ podman run -d \
 install -d -m 700 "$HOME/webtop/xfce" &&
 podman run -d \
   --name webtop-xfce \
+  --label io.containers.autoupdate=registry  \
   --shm-size=1g \
   --userns=keep-id \
   --user=0:0 \
@@ -188,6 +193,7 @@ sudo -v && (
 ```bash
 sudo podman run -d \
   --name webtop-kde \
+  --label io.containers.autoupdate=registry  \
   --shm-size=1g \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
@@ -204,6 +210,7 @@ sudo podman run -d \
 install -d -m 700 "$HOME/webtop/kde" &&
 sudo podman run -d \
   --name webtop-kde \
+  --label io.containers.autoupdate=registry  \
   --shm-size=1g \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
@@ -219,6 +226,7 @@ sudo podman run -d \
 ```bash
 sudo podman run -d \
   --name webtop-xfce \
+  --label io.containers.autoupdate=registry  \
   --shm-size=1g \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
@@ -235,6 +243,7 @@ sudo podman run -d \
 install -d -m 700 "$HOME/webtop/xfce" &&
 sudo podman run -d \
   --name webtop-xfce \
+  --label io.containers.autoupdate=registry  \
   --shm-size=1g \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e TZ=Europe/Copenhagen \
